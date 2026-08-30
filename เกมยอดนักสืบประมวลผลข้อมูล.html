@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมประมวลผลข้อมูลแสนสนุก - วิทยาการคำนวณ ป.4</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+        }
+        .cert-font {
+            font-family: 'Sarabun', sans-serif;
+        }
+        .tally-bundle {
+            display: inline-flex;
+            position: relative;
+            align-items: center;
+            height: 34px;
+            padding: 0 4px;
+            margin-right: 6px;
+        }
+        .tally-line {
+            width: 4px;
+            height: 24px;
+            background-color: #3b82f6;
+            margin: 0 2.5px;
+            border-radius: 2px;
+        }
+        .tally-slash {
+            position: absolute;
+            width: 34px;
+            height: 4px;
+            background-color: #ef4444;
+            transform: rotate(-35deg);
+            transform-origin: center;
+            left: 2px;
+            border-radius: 2px;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificate-modal, #certificate-modal * {
+                visibility: visible;
+            }
+            #certificate-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-sky-50 to-emerald-50 min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm border-b border-indigo-100 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 bg-gradient-to-tr from-indigo-600 to-sky-500 rounded-2xl flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg md:text-xl text-indigo-950 tracking-tight leading-tight">Data Quest ป.4 : ยอดนักสืบข้อมูล</h1>
+                    <p class="text-xs text-slate-500">บทที่ 4 ลอยฟ้าตะลุยสวน & การประมวลผลข้อมูลอย่างง่าย</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div id="nav-student-info" class="hidden bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1 text-xs md:text-sm font-medium text-indigo-800 items-center gap-2">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                    <span id="nav-student-name">ชื่อนักเรียน</span>
+                    <span class="text-indigo-400">|</span>
+                    <span id="nav-student-meta">ป.4/1 เลขที่ 1</span>
+                </div>
+
+                <button onclick="openTeacherModal()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:border-indigo-400 bg-white hover:bg-indigo-50 text-slate-700 text-xs md:text-sm font-medium flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="lock" class="w-4 h-4 text-indigo-600"></i>
+                    <span>แดชบอร์ดคุณครู</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 py-6 w-full flex-grow flex items-center justify-center">
+
+        <!-- LOGIN SCREEN -->
+        <section id="view-login" class="w-full max-w-lg bg-white rounded-3xl shadow-xl shadow-indigo-100 border border-indigo-100 p-6 md:p-8">
+            <div class="text-center mb-6">
+                <div class="inline-flex p-3 bg-indigo-100 text-indigo-600 rounded-2xl mb-3 shadow-inner">
+                    <i data-lucide="sparkles" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-indigo-950">ลงชื่อเข้าสู่ภารกิจการเรียนรู้</h2>
+                <p class="text-slate-500 text-sm mt-1">กรอกข้อมูลนักเรียนเพื่อบันทึกคะแนนและรับใบประกาศนียบัตร</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล นักเรียน <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="input-fullname" required placeholder="เช่น ด.ช.แทนคุณ รักดี"
+                            class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">ระดับชั้น / ห้อง <span class="text-rose-500">*</span></label>
+                        <select id="input-room" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white transition">
+                            <option value="">-- เลือกระดับชั้น --</option>
+                            <option value="ป.4/1">ป.4/1</option>
+                            <option value="ป.4/2">ป.4/2</option>
+                            <option value="ป.4/3">ป.4/3</option>
+                            <option value="ป.4/4">ป.4/4</option>
+                            <option value="ป.4/5">ป.4/5</option>
+                            <option value="ป.4/6">ป.4/6</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">เลขที่ <span class="text-rose-500">*</span></label>
+                        <input type="number" id="input-no" required min="1" max="60" placeholder="เช่น 15"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transform active:scale-95 transition flex items-center justify-center gap-2">
+                        <span>เริ่มภารกิจนักสืบข้อมูล</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- GAMEPLAY -->
+        <section id="view-game" class="hidden w-full space-y-6">
+            <div class="bg-white rounded-2xl p-4 shadow-md border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span id="level-badge" class="px-3 py-1 bg-indigo-100 text-indigo-700 font-bold rounded-xl text-xs md:text-sm">ด่านที่ 1/4</span>
+                    <h3 id="level-title" class="font-bold text-slate-800 text-sm md:text-base">ภารกิจที่ 1: โดรนสำรวจสวนของคุณย่า</h3>
+                </div>
+                <div class="flex items-center gap-5">
+                    <div class="flex items-center gap-1.5 text-amber-500 font-bold">
+                        <i data-lucide="star" class="w-5 h-5 fill-amber-400"></i>
+                        <span id="game-score" class="text-lg">0</span> <span class="text-xs text-slate-400">คะแนน</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-600 font-medium text-sm">
+                        <i data-lucide="timer" class="w-4 h-4 text-slate-400"></i>
+                        <span id="game-timer">00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STAGE 1: ผังภาพ 16 แปลง -->
+            <div id="stage-1" class="stage-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-indigo-50 space-y-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-3 bg-emerald-100 text-emerald-700 rounded-2xl hidden md:block">
+                        <i data-lucide="trees" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-emerald-950">สถานการณ์: แปลงพืชผักและพื้นที่สวนของคุณย่า (ลอยฟ้าตะลุยสวน)</h4>
+                        <p class="text-slate-600 text-sm mt-1">ภาพถ่ายมุมสูงจากโดรนสำรวจสวนขนาด 4 × 4 ช่อง ให้นักเรียนสังเกตและนับจำนวนแปลงของแต่ละรายการให้ถูกต้อง</p>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-b from-amber-50/70 to-emerald-50/70 border-2 border-dashed border-emerald-200 rounded-2xl p-4 md:p-6">
+                    <div class="text-xs font-semibold text-emerald-800 mb-3 flex items-center justify-between">
+                        <span>ผังภาพถ่ายทางอากาศ (4 แถว × 4 คอลัมน์)</span>
+                        <span class="text-slate-500">คลิกที่ช่องเพื่อช่วยทำเครื่องหมายนับได้</span>
+                    </div>
+                    <div id="farm-grid" class="grid grid-cols-4 gap-2 md:gap-3 max-w-lg mx-auto"></div>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                    <h5 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">กรอกผลการนับจำนวนแปลง (รวมครบ 16 ช่อง):</h5>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 text-center">
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">🌳</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">มังคุด</div>
+                            <input type="number" id="s1-mangosteen" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">🍅</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">มะเขือเทศ</div>
+                            <input type="number" id="s1-tomato" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">🌼</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">ดาวเรือง</div>
+                            <input type="number" id="s1-marigold" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">🥬</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">ผักสวนครัว</div>
+                            <input type="number" id="s1-veggie" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">💧</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">บ่อน้ำ</div>
+                            <input type="number" id="s1-pond" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-2xl">🏡</span>
+                            <div class="text-xs font-semibold text-slate-700 mt-1">บ้าน</div>
+                            <input type="number" id="s1-house" min="0" max="16" placeholder="0" class="w-14 mx-auto mt-2 text-center font-bold text-indigo-700 text-base py-1 border rounded-lg focus:ring-2 focus:ring-indigo-300">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="submitStage1()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>ส่งผลการสำรวจ</span>
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STAGE 2: ปรับระบบสำรวจเพื่อนอิสระ 10-12 คน -->
+            <div id="stage-2" class="stage-content hidden bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-indigo-50 space-y-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-3 bg-amber-100 text-amber-700 rounded-2xl hidden md:block">
+                        <i data-lucide="list-checks" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-amber-950">สถานการณ์: สำรวจอุปกรณ์กีฬาแสนสนุก (รอยขีด Tally Mark)</h4>
+                        <p class="text-slate-600 text-sm mt-1">
+                            ให้นักเรียนติ๊กเลือกอุปกรณ์กีฬาที่เพื่อนชอบจำนวน <strong>10 ถึง 12 คน</strong> (ไม่จำเป็นต้องครบ 12 คน) ระบบจะแปลงเป็นรอยขีดและสรุปยอดอัตโนมัติ
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Status Pill for Survey Count -->
+                <div class="flex items-center justify-between p-3.5 bg-sky-50 border border-sky-200 rounded-2xl">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-sky-600"></i>
+                        <span class="text-sm font-bold text-slate-800">จำนวนเพื่อนที่สำรวจแล้ว:</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="survey-count-badge" class="text-lg font-extrabold text-indigo-700">0</span>
+                        <span class="text-xs text-slate-500">/ 12 คน (ขั้นต่ำ 10 คน)</span>
+                    </div>
+                </div>
+
+                <!-- Interactive 12 Student Survey Grid -->
+                <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70">
+                    <h5 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">ติ๊กเลือกกีฬาที่เพื่อนแต่ละคนชื่นชอบ (ฟุตบอล ⚽, แบดมินตัน 🏸, บาสเกตบอล 🏀):</h5>
+                    <div id="student-survey-cards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        <!-- Populated by JS for Students 1 to 12 -->
+                    </div>
+                </div>
+
+                <!-- Tally & Summary Live Table -->
+                <div class="border border-indigo-100 rounded-2xl p-4 bg-white shadow-sm space-y-3">
+                    <h5 class="text-xs font-bold text-indigo-900 uppercase tracking-wider">ตารางสรุปรอยขีด (Tally Mark) และผลรวมแบบเรียลไทม์:</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-slate-800">⚽ ฟุตบอล</span>
+                                <span id="sum-football" class="text-base font-extrabold text-indigo-600">0 คน</span>
+                            </div>
+                            <div id="tally-display-football" class="bg-white px-2 py-1.5 rounded-lg border border-slate-200 min-h-[36px] flex items-center mt-2">
+                                <span class="text-[11px] text-slate-400">ยังไม่มีรอยขีด</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-slate-800">🏸 แบดมินตัน</span>
+                                <span id="sum-badminton" class="text-base font-extrabold text-indigo-600">0 คน</span>
+                            </div>
+                            <div id="tally-display-badminton" class="bg-white px-2 py-1.5 rounded-lg border border-slate-200 min-h-[36px] flex items-center mt-2">
+                                <span class="text-[11px] text-slate-400">ยังไม่มีรอยขีด</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-slate-800">🏀 บาสเกตบอล</span>
+                                <span id="sum-basketball" class="text-base font-extrabold text-indigo-600">0 คน</span>
+                            </div>
+                            <div id="tally-display-basketball" class="bg-white px-2 py-1.5 rounded-lg border border-slate-200 min-h-[36px] flex items-center mt-2">
+                                <span class="text-[11px] text-slate-400">ยังไม่มีรอยขีด</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decision Making Question based on the user's survey -->
+                <div class="p-4 bg-indigo-50/70 border border-indigo-200 rounded-2xl">
+                    <label class="block text-sm font-bold text-indigo-950 mb-2">
+                        สรุปการตัดสินใจ: จากข้อมูลที่นักเรียนสำรวจได้ โรงเรียนควรจัดซื้ออุปกรณ์กีฬาชนิดใดมากที่สุดเป็น "อันดับที่ 1"?
+                    </label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex items-center gap-2 p-2 bg-white rounded-xl border border-indigo-200 cursor-pointer hover:bg-indigo-50">
+                            <input type="radio" name="top_sport" value="football" class="text-indigo-600">
+                            <span class="text-sm font-medium">⚽ ฟุตบอล</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2 bg-white rounded-xl border border-indigo-200 cursor-pointer hover:bg-indigo-50">
+                            <input type="radio" name="top_sport" value="badminton" class="text-indigo-600">
+                            <span class="text-sm font-medium">🏸 แบดมินตัน</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2 bg-white rounded-xl border border-indigo-200 cursor-pointer hover:bg-indigo-50">
+                            <input type="radio" name="top_sport" value="basketball" class="text-indigo-600">
+                            <span class="text-sm font-medium">🏀 บาสเกตบอล</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="submitStage2()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>ส่งผลการสำรวจอุปกรณ์กีฬา</span>
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STAGE 3 -->
+            <div id="stage-3" class="stage-content hidden bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-indigo-50 space-y-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-3 bg-sky-100 text-sky-700 rounded-2xl hidden md:block">
+                        <i data-lucide="orbit" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-sky-950">สถานการณ์: ศูนย์ข้อมูลสำรวจอวกาศ (ตารางดาวเคราะห์ 8 ดวง)</h4>
+                        <p class="text-slate-600 text-sm mt-1">ใช้ข้อมูลจากตารางทางดาราศาสตร์เพื่อตอบคำถามประมวลผลข้อมูล</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-inner max-h-56 overflow-y-auto">
+                    <table class="w-full text-xs text-left text-slate-700">
+                        <thead class="bg-slate-100 text-slate-800 font-bold sticky top-0">
+                            <tr>
+                                <th class="p-2.5">ชื่อดาว</th>
+                                <th class="p-2.5">เวลาใน 1 วัน (ชม.)</th>
+                                <th class="p-2.5">ระยะห่างจากดวงอาทิตย์ (ล้าน กม.)</th>
+                                <th class="p-2.5">อุณหภูมิเฉลี่ย (°C)</th>
+                                <th class="p-2.5">ดวงจันทร์บริวาร (ดวง)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="hover:bg-slate-50"><td>ดาวพุธ ☿</td><td>1,407.6</td><td>57.9</td><td>167</td><td>0</td></tr>
+                            <tr class="hover:bg-slate-50 bg-rose-50/40"><td>ดาวศุกร์ ♀</td><td>5,832.5</td><td>108.2</td><td class="font-bold text-rose-600">464 (สูงสุด)</td><td>0</td></tr>
+                            <tr class="hover:bg-slate-50 bg-sky-50/50"><td>โลก ♁</td><td>23.9</td><td>149.6</td><td>15</td><td>1</td></tr>
+                            <tr class="hover:bg-slate-50"><td>ดาวอังคาร ♂</td><td>24.6</td><td>227.9</td><td>-65</td><td>2</td></tr>
+                            <tr class="hover:bg-slate-50 bg-amber-50/50"><td>ดาวพฤหัสบดี ♃</td><td>9.9</td><td>778.6</td><td>-110</td><td class="font-bold text-amber-700">67 (มากที่สุด)</td></tr>
+                            <tr class="hover:bg-slate-50"><td>ดาวเสาร์ ♄</td><td>10.7</td><td>1,433.5</td><td>-140</td><td>62</td></tr>
+                            <tr class="hover:bg-slate-50"><td>ดาวยูเรนัส ♅</td><td>17.2</td><td>2,872.5</td><td>-195</td><td>27</td></tr>
+                            <tr class="hover:bg-slate-50 bg-blue-50/40"><td>ดาวเนปจูน ♆</td><td>16.1</td><td>4,495.1</td><td class="font-bold text-blue-600">-200 (ต่ำสุด)</td><td>14</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                        <label class="block font-semibold text-slate-800 mb-2">1. ดาวเคราะห์ดวงใดที่มี <strong>อุณหภูมิเฉลี่ยสูงที่สุด</strong> ในระบบสุริยะ?</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                            <button type="button" onclick="selectAnswer(1, 'ดาวพุธ', this)" class="q-opt-1 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวพุธ</button>
+                            <button type="button" onclick="selectAnswer(1, 'ดาวศุกร์', this)" class="q-opt-1 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวศุกร์</button>
+                            <button type="button" onclick="selectAnswer(1, 'โลก', this)" class="q-opt-1 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">โลก</button>
+                            <button type="button" onclick="selectAnswer(1, 'ดาวอังคาร', this)" class="q-opt-1 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวอังคาร</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                        <label class="block font-semibold text-slate-800 mb-2">2. ดาวเคราะห์ดวงใดที่มี <strong>จำนวนดวงจันทร์บริวารมากที่สุด</strong>?</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                            <button type="button" onclick="selectAnswer(2, 'ดาวเสาร์', this)" class="q-opt-2 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวเสาร์</button>
+                            <button type="button" onclick="selectAnswer(2, 'ดาวยูเรนัส', this)" class="q-opt-2 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวยูเรนัส</button>
+                            <button type="button" onclick="selectAnswer(2, 'ดาวพฤหัสบดี', this)" class="q-opt-2 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวพฤหัสบดี</button>
+                            <button type="button" onclick="selectAnswer(2, 'ดาวเนปจูน', this)" class="q-opt-2 p-2 bg-white rounded-xl border hover:bg-sky-50 transition text-center font-medium">ดาวเนปจูน</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="submitStage3()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition flex items-center gap-2">
+                        <span>ส่งคำตอบตารางดาราศาสตร์</span>
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STAGE 4 -->
+            <div id="stage-4" class="stage-content hidden bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-indigo-50 space-y-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-3 bg-purple-100 text-purple-700 rounded-2xl hidden md:block">
+                        <i data-lucide="bar-chart-3" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-purple-950">สถานการณ์: ลานจัดอันดับสารสนเทศ (Data Sorting)</h4>
+                        <p class="text-slate-600 text-sm mt-1">นำผลรวมคะแนนความนิยมเมนูอาหารกลางวันมาเรียงลำดับจาก <strong>"มากที่สุดไปหาน้อยที่สุด"</strong> ให้ถูกต้อง</p>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-100">
+                    <p class="text-xs font-bold text-indigo-900 mb-3">รายการเมนูอาหารและจำนวนคนที่ชื่นชอบ:</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center text-xs">
+                        <div class="bg-white p-2.5 rounded-xl border font-semibold">🍗 ไก่ทอด (35 คน)</div>
+                        <div class="bg-white p-2.5 rounded-xl border font-semibold">🍲 ต้มจืด (12 คน)</div>
+                        <div class="bg-white p-2.5 rounded-xl border font-semibold">🍛 ข้าวผัด (28 คน)</div>
+                        <div class="bg-white p-2.5 rounded-xl border font-semibold">🍜 ก๋วยเตี๋ยว (20 คน)</div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <p class="text-xs font-bold text-slate-600">จัดเรียงลำดับอันดับที่ 1 ถึง 4 (เลือกเมนูใส่ในช่อง):</p>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-amber-600 mb-1">🥇 อันดับที่ 1 (มากสุด)</label>
+                            <select id="sort-rank-1" class="w-full p-2.5 border rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-200">
+                                <option value="">-- เลือกเมนู --</option>
+                                <option value="ไก่ทอด">ไก่ทอด</option>
+                                <option value="ข้าวผัด">ข้าวผัด</option>
+                                <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
+                                <option value="ต้มจืด">ต้มจืด</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">🥈 อันดับที่ 2</label>
+                            <select id="sort-rank-2" class="w-full p-2.5 border rounded-xl bg-white text-xs font-semibold">
+                                <option value="">-- เลือกเมนู --</option>
+                                <option value="ไก่ทอด">ไก่ทอด</option>
+                                <option value="ข้าวผัด">ข้าวผัด</option>
+                                <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
+                                <option value="ต้มจืด">ต้มจืด</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-amber-700 mb-1">🥉 อันดับที่ 3</label>
+                            <select id="sort-rank-3" class="w-full p-2.5 border rounded-xl bg-white text-xs font-semibold">
+                                <option value="">-- เลือกเมนู --</option>
+                                <option value="ไก่ทอด">ไก่ทอด</option>
+                                <option value="ข้าวผัด">ข้าวผัด</option>
+                                <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
+                                <option value="ต้มจืด">ต้มจืด</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">อันดับที่ 4 (น้อยสุด)</label>
+                            <select id="sort-rank-4" class="w-full p-2.5 border rounded-xl bg-white text-xs font-semibold">
+                                <option value="">-- เลือกเมนู --</option>
+                                <option value="ไก่ทอด">ไก่ทอด</option>
+                                <option value="ข้าวผัด">ข้าวผัด</option>
+                                <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
+                                <option value="ต้มจืด">ต้มจืด</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="submitStage4()" class="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+                        <span>ประมวลผลข้อมูลและรับเกียรติบัตร</span>
+                        <i data-lucide="award" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CERTIFICATE MODAL -->
+        <div id="certificate-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border-4 border-amber-300 relative text-center">
+                <div class="border-2 border-dashed border-amber-400 p-6 rounded-2xl bg-gradient-to-b from-amber-50/50 via-white to-sky-50/50">
+                    <div class="w-16 h-16 bg-gradient-to-tr from-amber-400 to-yellow-300 rounded-full flex items-center justify-center mx-auto shadow-md mb-3">
+                        <i data-lucide="award" class="w-9 h-9 text-white"></i>
+                    </div>
+                    <span class="cert-font text-xs font-bold tracking-widest text-amber-700 uppercase">ประกาศนียบัตรความสำเร็จ</span>
+                    <h3 class="cert-font text-2xl md:text-3xl font-bold text-slate-800 mt-1">ยอดนักสืบและประมวลผลข้อมูลรุ่นเยาว์</h3>
+                    <p class="cert-font text-xs text-slate-500 mt-1">ขอมอบเกียรติบัตรฉบับนี้เพื่อแสดงว่า</p>
+
+                    <div class="my-4">
+                        <h4 id="cert-student-name" class="cert-font text-2xl font-extrabold text-indigo-950 underline decoration-indigo-300 underline-offset-8">ชื่อนักเรียน</h4>
+                        <p id="cert-student-meta" class="cert-font text-sm text-slate-600 mt-2">ชั้นประถมศึกษาปีที่ 4/1 • เลขที่ 1</p>
+                    </div>
+
+                    <p class="cert-font text-xs md:text-sm text-slate-700 max-w-md mx-auto leading-relaxed">
+                        ได้ผ่านการฝึกทักษะการรวบรวม จำแนกหมวดหมู่ ทำรอยขีด (Tally mark) วิเคราะห์ตารางข้อมูล และการจัดอันดับสารสนเทศ ตามตัวชี้วัด ว 4.2 ป.4/4
+                    </p>
+
+                    <div class="mt-6 pt-4 border-t border-slate-200 flex justify-around items-center text-xs text-slate-600">
+                        <div>
+                            <div class="font-bold text-indigo-700 text-lg" id="cert-score">100 / 100</div>
+                            <span class="text-[10px] text-slate-400">คะแนนประเมิน</span>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800" id="cert-date">17 สิงหาคม 2569</div>
+                            <span class="text-[10px] text-slate-400">วันที่ผ่านการประเมิน</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="no-print mt-6 flex justify-center gap-3">
+                    <button onclick="window.print()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-md flex items-center gap-2 transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>พิมพ์ / บันทึก PDF</span>
+                    </button>
+                    <button onclick="location.reload()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition">
+                        เล่นใหม่อีกครั้ง
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- TEACHER DASHBOARD MODAL -->
+    <div id="teacher-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-6 md:p-8 shadow-2xl border border-slate-200 relative max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-100 text-indigo-700 rounded-xl">
+                        <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">ระบบตรวจสอบผลการเรียนรู้ (คุณครูผู้สอน)</h3>
+                        <p class="text-xs text-slate-500">รายวิชาวิทยาการคำนวณ ป.4 แผนการจัดการเรียนรู้ที่ 5</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="teacher-lock-screen" class="py-12 text-center space-y-4">
+                <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="key" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800">กรุณากรอกรหัสผ่านคุณครู</h4>
+                    <p class="text-xs text-slate-500">รหัสผ่านเริ่มต้นสำหรับครูผู้สอนคือ : <span class="font-bold text-indigo-600">1234</span></p>
+                </div>
+                <div class="flex justify-center gap-2 max-w-xs mx-auto">
+                    <input type="password" id="teacher-pin" placeholder="รหัสผ่าน 4 หลัก" maxlength="6"
+                        class="px-4 py-2 border rounded-xl text-center font-bold tracking-widest outline-none focus:ring-2 focus:ring-indigo-300">
+                    <button onclick="verifyTeacherPin()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm">ปลดล็อก</button>
+                </div>
+                <p id="pin-error" class="text-xs text-rose-500 hidden">รหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง</p>
+            </div>
+
+            <div id="teacher-dashboard-content" class="hidden flex-grow overflow-hidden flex flex-col pt-4 space-y-4">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100">
+                        <span class="text-xs text-indigo-600 font-medium">นักเรียนที่ส่งงาน</span>
+                        <div class="text-2xl font-bold text-indigo-950 mt-1" id="stat-total-students">0 คน</div>
+                    </div>
+                    <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-100">
+                        <span class="text-xs text-emerald-600 font-medium">ผ่านเกณฑ์ (80% ขึ้นไป)</span>
+                        <div class="text-2xl font-bold text-emerald-950 mt-1" id="stat-passed-students">0 คน</div>
+                    </div>
+                    <div class="bg-amber-50 p-3.5 rounded-2xl border border-amber-100">
+                        <span class="text-xs text-amber-600 font-medium">คะแนนเฉลี่ยรวม</span>
+                        <div class="text-2xl font-bold text-amber-950 mt-1" id="stat-avg-score">0.0</div>
+                    </div>
+                    <div class="bg-sky-50 p-3.5 rounded-2xl border border-sky-100">
+                        <span class="text-xs text-sky-600 font-medium">เวลาเฉลี่ยที่ใช้</span>
+                        <div class="text-2xl font-bold text-sky-950 mt-1" id="stat-avg-time">0 นาที</div>
+                    </div>
+                </div>
+
+                <div class="flex-grow overflow-y-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-left text-xs text-slate-700">
+                        <thead class="bg-slate-100 text-slate-800 font-bold sticky top-0">
+                            <tr>
+                                <th class="p-3">เวลาที่ส่ง</th>
+                                <th class="p-3">ระดับชั้น</th>
+                                <th class="p-3">เลขที่</th>
+                                <th class="p-3">ชื่อ - นามสกุล</th>
+                                <th class="p-3 text-center">คะแนนรวม</th>
+                                <th class="p-3 text-center">ผลการประเมิน</th>
+                                <th class="p-3 text-center">เวลาที่ใช้</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-score-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button onclick="clearAllData()" class="text-xs text-rose-600 hover:text-rose-800 font-semibold underline">
+                        ล้างข้อมูลนักเรียนทั้งหมดในเครื่อง
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="exportToCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>ส่งออกไฟล์ Excel (.CSV)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-400">
+        สื่อการจัดการเรียนรู้ดิจิทัล • กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี (วิทยาการคำนวณ ป.4)
+    </footer>
+
+    <!-- Audio & Game Logic -->
+    <script>
+        lucide.createIcons();
+
+        const gameState = {
+            student: { fullname: '', room: '', no: '' },
+            currentStage: 1,
+            score: 0,
+            secondsElapsed: 0,
+            timerInterval: null,
+            surveyData: {}, // Holds choices for peer 1 to 12
+            answers: {
+                s1: {},
+                s3: { q1: '', q2: '' },
+                s4: {}
+            }
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } else if (type === 'tally') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.1);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(160, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } else if (type === 'victory') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((f, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.value = f;
+                        g.gain.setValueAtTime(0.25, audioCtx.currentTime + idx * 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.12 + 0.3);
+                        o.start(audioCtx.currentTime + idx * 0.12);
+                        o.stop(audioCtx.currentTime + idx * 0.12 + 0.3);
+                    });
+                }
+            } catch (e) {
+                console.log('Audio waiting interaction');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            gameState.student.fullname = document.getElementById('input-fullname').value.trim();
+            gameState.student.room = document.getElementById('input-room').value;
+            gameState.student.no = document.getElementById('input-no').value.trim();
+
+            if (!gameState.student.fullname || !gameState.student.room || !gameState.student.no) {
+                alert('กรุณากรอกข้อมูลให้ครบทุกช่องครับ');
+                return;
+            }
+
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-game').classList.remove('hidden');
+            document.getElementById('nav-student-info').classList.remove('hidden');
+            document.getElementById('nav-student-info').classList.add('flex');
+            document.getElementById('nav-student-name').textContent = gameState.student.fullname;
+            document.getElementById('nav-student-meta').textContent = `${gameState.student.room} เลขที่ ${gameState.student.no}`;
+
+            startTimer();
+            initStage1Farm();
+            initStage2Survey();
+            playSound('correct');
+        }
+
+        function startTimer() {
+            gameState.timerInterval = setInterval(() => {
+                gameState.secondsElapsed++;
+                const mins = String(Math.floor(gameState.secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(gameState.secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('game-timer').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // STAGE 1: 16 GRID
+        const farmGridItems = [
+            { icon: '🌳', name: 'มังคุด' },
+            { icon: '💧', name: 'บ่อน้ำ' },
+            { icon: '💧', name: 'บ่อน้ำ' },
+            { icon: '🍅', name: 'มะเขือเทศ' },
+            { icon: '🌳', name: 'มังคุด' },
+            { icon: '🌳', name: 'มังคุด' },
+            { icon: '🌳', name: 'มังคุด' },
+            { icon: '🍅', name: 'มะเขือเทศ' },
+            { icon: '🌼', name: 'ดาวเรือง' },
+            { icon: '🌼', name: 'ดาวเรือง' },
+            { icon: '🥬', name: 'ผักสวนครัว' },
+            { icon: '🍅', name: 'มะเขือเทศ' },
+            { icon: '💧', name: 'บ่อน้ำ' },
+            { icon: '🏡', name: 'บ้าน' },
+            { icon: '🥬', name: 'ผักสวนครัว' },
+            { icon: '🥬', name: 'ผักสวนครัว' }
+        ];
+
+        function initStage1Farm() {
+            const container = document.getElementById('farm-grid');
+            container.innerHTML = '';
+            farmGridItems.forEach((cellData) => {
+                const cell = document.createElement('button');
+                cell.className = 'h-16 md:h-20 bg-white hover:bg-emerald-50 border-2 border-emerald-300 rounded-2xl flex flex-col items-center justify-center p-1 transform active:scale-95 transition shadow-sm select-none';
+                cell.innerHTML = `
+                    <span class="text-2xl md:text-3xl">${cellData.icon}</span>
+                    <span class="text-[10px] md:text-xs font-semibold text-slate-600 mt-1">${cellData.name}</span>
+                `;
+                cell.onclick = () => {
+                    playSound('tally');
+                    cell.classList.toggle('ring-4');
+                    cell.classList.toggle('ring-indigo-500');
+                    cell.classList.toggle('bg-indigo-50');
+                };
+                container.appendChild(cell);
+            });
+        }
+
+        function submitStage1() {
+            const mangosteen = parseInt(document.getElementById('s1-mangosteen').value) || 0;
+            const tomato = parseInt(document.getElementById('s1-tomato').value) || 0;
+            const marigold = parseInt(document.getElementById('s1-marigold').value) || 0;
+            const veggie = parseInt(document.getElementById('s1-veggie').value) || 0;
+            const pond = parseInt(document.getElementById('s1-pond').value) || 0;
+            const house = parseInt(document.getElementById('s1-house').value) || 0;
+
+            if (mangosteen === 4 && tomato === 3 && marigold === 2 && veggie === 3 && pond === 3 && house === 1) {
+                gameState.score += 25;
+                updateScore();
+                playSound('correct');
+                showStage(2);
+            } else {
+                playSound('wrong');
+                alert('จำนวนแปลงที่นับยังไม่ถูกต้อง ลองสังเกตจากภาพใหม่อีกครั้งนะจ๊ะ! (มังคุด 4, มะเขือเทศ 3, ดาวเรือง 2, ผักสวนครัว 3, บ่อน้ำ 3, บ้าน 1)');
+            }
+        }
+
+        // STAGE 2: 10-12 Students Interactive Survey
+        function initStage2Survey() {
+            const container = document.getElementById('student-survey-cards');
+            container.innerHTML = '';
+            gameState.surveyData = {};
+
+            for (let i = 1; i <= 12; i++) {
+                const card = document.createElement('div');
+                card.className = 'p-2.5 bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-700">เพื่อนคนที่ ${i}</span>
+                        <button type="button" onclick="clearPeerChoice(${i})" class="text-[10px] text-slate-400 hover:text-rose-500 underline">ล้าง</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" id="btn-peer-${i}-football" onclick="setPeerSport(${i}, 'football')" class="peer-btn-${i} p-1.5 rounded-lg border text-xs text-center hover:bg-sky-50 font-medium transition">
+                            ⚽ บอล
+                        </button>
+                        <button type="button" id="btn-peer-${i}-badminton" onclick="setPeerSport(${i}, 'badminton')" class="peer-btn-${i} p-1.5 rounded-lg border text-xs text-center hover:bg-sky-50 font-medium transition">
+                            🏸 แบด
+                        </button>
+                        <button type="button" id="btn-peer-${i}-basketball" onclick="setPeerSport(${i}, 'basketball')" class="peer-btn-${i} p-1.5 rounded-lg border text-xs text-center hover:bg-sky-50 font-medium transition">
+                            🏀 บาส
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function setPeerSport(peerIndex, sport) {
+            playSound('tally');
+            gameState.surveyData[peerIndex] = sport;
+
+            // Update UI buttons styling
+            document.querySelectorAll(`.peer-btn-${peerIndex}`).forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                btn.classList.add('bg-white', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById(`btn-peer-${peerIndex}-${sport}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'text-slate-700');
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+            }
+
+            recalculateTallyAndTotals();
+        }
+
+        function clearPeerChoice(peerIndex) {
+            delete gameState.surveyData[peerIndex];
+            document.querySelectorAll(`.peer-btn-${peerIndex}`).forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                btn.classList.add('bg-white', 'text-slate-700');
+            });
+            recalculateTallyAndTotals();
+        }
+
+        function recalculateTallyAndTotals() {
+            const counts = { football: 0, badminton: 0, basketball: 0 };
+            const values = Object.values(gameState.surveyData);
+            values.forEach(sport => {
+                if (counts[sport] !== undefined) counts[sport]++;
+            });
+
+            const totalSurveyed = values.length;
+            document.getElementById('survey-count-badge').textContent = totalSurveyed;
+
+            // Highlight badge if between 10 and 12
+            const badge = document.getElementById('survey-count-badge');
+            if (totalSurveyed >= 10 && totalSurveyed <= 12) {
+                badge.className = 'text-lg font-extrabold text-emerald-600';
+            } else {
+                badge.className = 'text-lg font-extrabold text-indigo-700';
+            }
+
+            // Update text totals
+            document.getElementById('sum-football').textContent = `${counts.football} คน`;
+            document.getElementById('sum-badminton').textContent = `${counts.badminton} คน`;
+            document.getElementById('sum-basketball').textContent = `${counts.basketball} คน`;
+
+            // Update Tally displays
+            renderTallyGroup('football', counts.football);
+            renderTallyGroup('badminton', counts.badminton);
+            renderTallyGroup('basketball', counts.basketball);
+        }
+
+        function renderTallyGroup(sport, count) {
+            const container = document.getElementById(`tally-display-${sport}`);
+            container.innerHTML = '';
+
+            if (count === 0) {
+                container.innerHTML = '<span class="text-[11px] text-slate-400">ยังไม่มีรอยขีด</span>';
+                return;
+            }
+
+            const bundles = Math.floor(count / 5);
+            const remainders = count % 5;
+
+            for (let b = 0; b < bundles; b++) {
+                const bundleDiv = document.createElement('div');
+                bundleDiv.className = 'tally-bundle';
+                for (let l = 0; l < 4; l++) {
+                    const line = document.createElement('div');
+                    line.className = 'tally-line';
+                    bundleDiv.appendChild(line);
+                }
+                const slash = document.createElement('div');
+                slash.className = 'tally-slash';
+                bundleDiv.appendChild(slash);
+                container.appendChild(bundleDiv);
+            }
+
+            if (remainders > 0) {
+                const remDiv = document.createElement('div');
+                remDiv.className = 'tally-bundle';
+                for (let r = 0; r < remainders; r++) {
+                    const line = document.createElement('div');
+                    line.className = 'tally-line';
+                    remDiv.appendChild(line);
+                }
+                container.appendChild(remDiv);
+            }
+        }
+
+        function submitStage2() {
+            const counts = { football: 0, badminton: 0, basketball: 0 };
+            const values = Object.values(gameState.surveyData);
+            values.forEach(sport => {
+                if (counts[sport] !== undefined) counts[sport]++;
+            });
+
+            const totalSurveyed = values.length;
+            if (totalSurveyed < 10) {
+                playSound('wrong');
+                alert(`นักเรียนเพิ่งสำรวจเพื่อนได้เพียง ${totalSurveyed} คน กรุณาติ๊กสำรวจเพื่อนให้ได้ระหว่าง 10 - 12 คนก่อนนะจ๊ะ!`);
+                return;
+            }
+
+            const topSportSelected = document.querySelector('input[name="top_sport"]:checked');
+            if (!topSportSelected) {
+                playSound('wrong');
+                alert('กรุณาเลือกสรุปว่าอุปกรณ์กีฬาชนิดใดที่โรงเรียนควรจัดซื้อเป็นอันดับ 1');
+                return;
+            }
+
+            // Check if selected top sport truly has max score
+            const userTopChoice = topSportSelected.value;
+            const maxVal = Math.max(counts.football, counts.badminton, counts.basketball);
+
+            if (counts[userTopChoice] === maxVal && maxVal > 0) {
+                gameState.score += 25;
+                updateScore();
+                playSound('correct');
+                showStage(3);
+            } else {
+                playSound('wrong');
+                alert('อุปกรณ์กีฬาอันดับ 1 ที่เลือกยังไม่ตรงกับผลรวมรอยขีดที่มากที่สุดจากข้อมูลที่นักเรียนสำรวจ โปรดตรวจสอบใหม่อีกครั้งนะจ๊ะ!');
+            }
+        }
+
+        // STAGE 3: Space Table
+        function selectAnswer(qNum, value, btn) {
+            playSound('tally');
+            document.querySelectorAll(`.q-opt-${qNum}`).forEach(b => {
+                b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                b.classList.add('bg-white', 'text-slate-700');
+            });
+            btn.classList.remove('bg-white', 'text-slate-700');
+            btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+
+            if (qNum === 1) gameState.answers.s3.q1 = value;
+            if (qNum === 2) gameState.answers.s3.q2 = value;
+        }
+
+        function submitStage3() {
+            if (gameState.answers.s3.q1 === 'ดาวศุกร์' && gameState.answers.s3.q2 === 'ดาวพฤหัสบดี') {
+                gameState.score += 25;
+                updateScore();
+                playSound('correct');
+                showStage(4);
+            } else {
+                playSound('wrong');
+                alert('ดูข้อมูลจากตารางดาราศาสตร์อีกรอบนะ: ดาวที่อุณหภูมิสูงสุด และดาวที่มีบริวารมากที่สุดคือดวงใด?');
+            }
+        }
+
+        // STAGE 4: Sorting & Finish
+        function submitStage4() {
+            const r1 = document.getElementById('sort-rank-1').value;
+            const r2 = document.getElementById('sort-rank-2').value;
+            const r3 = document.getElementById('sort-rank-3').value;
+            const r4 = document.getElementById('sort-rank-4').value;
+
+            if (r1 === 'ไก่ทอด' && r2 === 'ข้าวผัด' && r3 === 'ก๋วยเตี๋ยว' && r4 === 'ต้มจืด') {
+                gameState.score += 25;
+                updateScore();
+                clearInterval(gameState.timerInterval);
+                playSound('victory');
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+
+                saveStudentResult();
+                showCertificate();
+            } else {
+                playSound('wrong');
+                alert('การจัดเรียงจากมากไปน้อยยังไม่ถูกต้อง ลองสังเกตจำนวนตัวเลขของแต่ละเมนูอีกครั้งนะจ๊ะ!');
+            }
+        }
+
+        function showStage(stageNum) {
+            gameState.currentStage = stageNum;
+            document.querySelectorAll('.stage-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`stage-${stageNum}`).classList.remove('hidden');
+
+            const titles = [
+                '',
+                'ภารกิจที่ 1: โดรนสำรวจสวนของคุณย่า',
+                'ภารกิจที่ 2: สำรวจอุปกรณ์กีฬา (รอยขีด Tally Mark)',
+                'ภารกิจที่ 3: สถานีตารางข้อมูลดาราศาสตร์',
+                'ภารกิจที่ 4: ลานจัดอันดับสารสนเทศ'
+            ];
+            document.getElementById('level-badge').textContent = `ด่านที่ ${stageNum}/4`;
+            document.getElementById('level-title').textContent = titles[stageNum];
+            lucide.createIcons();
+        }
+
+        function updateScore() {
+            document.getElementById('game-score').textContent = gameState.score;
+        }
+
+        function showCertificate() {
+            document.getElementById('cert-student-name').textContent = gameState.student.fullname;
+            document.getElementById('cert-student-meta').textContent = `ระดับชั้น ${gameState.student.room} • เลขที่ ${gameState.student.no}`;
+            document.getElementById('cert-score').textContent = `${gameState.score} / 100 คะแนน`;
+
+            const today = new Date();
+            const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+            document.getElementById('cert-date').textContent = `${today.getDate()} ${thaiMonths[today.getMonth()]} ${today.getFullYear() + 543}`;
+
+            document.getElementById('certificate-modal').classList.remove('hidden');
+        }
+
+        function saveStudentResult() {
+            const records = JSON.parse(localStorage.getItem('data_quest_records') || '[]');
+            const newRecord = {
+                id: Date.now(),
+                fullname: gameState.student.fullname,
+                room: gameState.student.room,
+                no: gameState.student.no,
+                score: gameState.score,
+                timeSpent: gameState.secondsElapsed,
+                submittedAt: new Date().toLocaleTimeString('th-TH')
+            };
+            records.push(newRecord);
+            localStorage.setItem('data_quest_records', JSON.stringify(records));
+        }
+
+        function openTeacherModal() {
+            document.getElementById('teacher-modal').classList.remove('hidden');
+        }
+
+        function closeTeacherModal() {
+            document.getElementById('teacher-modal').classList.add('hidden');
+        }
+
+        function verifyTeacherPin() {
+            const pin = document.getElementById('teacher-pin').value;
+            if (pin === '1234') {
+                document.getElementById('teacher-lock-screen').classList.add('hidden');
+                document.getElementById('teacher-dashboard-content').classList.remove('hidden');
+                loadTeacherDashboard();
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+            }
+        }
+
+        function loadTeacherDashboard() {
+            const records = JSON.parse(localStorage.getItem('data_quest_records') || '[]');
+            const tbody = document.getElementById('student-score-tbody');
+            tbody.innerHTML = '';
+
+            let totalScore = 0;
+            let totalTime = 0;
+            let passedCount = 0;
+
+            records.forEach(r => {
+                totalScore += r.score;
+                totalTime += r.timeSpent;
+                if (r.score >= 80) passedCount++;
+
+                const mins = Math.floor(r.timeSpent / 60);
+                const secs = r.timeSpent % 60;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-500">${r.submittedAt}</td>
+                    <td class="p-3 font-semibold text-slate-800">${r.room}</td>
+                    <td class="p-3">${r.no}</td>
+                    <td class="p-3 font-bold text-indigo-950">${r.fullname}</td>
+                    <td class="p-3 text-center font-bold ${r.score >= 80 ? 'text-emerald-600' : 'text-amber-600'}">${r.score}</td>
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${r.score >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                            ${r.score >= 80 ? 'ผ่านเกณฑ์ (ดีมาก)' : 'พอใช้'}
+                        </span>
+                    </td>
+                    <td class="p-3 text-center text-slate-500">${mins} น. ${secs} วิ.</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const count = records.length;
+            document.getElementById('stat-total-students').textContent = `${count} คน`;
+            document.getElementById('stat-passed-students').textContent = `${passedCount} คน`;
+            document.getElementById('stat-avg-score').textContent = count ? (totalScore / count).toFixed(1) : '0.0';
+            document.getElementById('stat-avg-time').textContent = count ? `${Math.round(totalTime / count / 60)} นาที` : '0 นาที';
+        }
+
+        function clearAllData() {
+            if (confirm('คุณครูต้องการลบข้อมูลผลคะแนนของนักเรียนทั้งหมดใช่หรือไม่?')) {
+                localStorage.removeItem('data_quest_records');
+                loadTeacherDashboard();
+            }
+        }
+
+        function exportToCSV() {
+            const records = JSON.parse(localStorage.getItem('data_quest_records') || '[]');
+            if (records.length === 0) {
+                alert('ยังไม่มีข้อมูลนักเรียนที่ส่งผลงาน');
+                return;
+            }
+
+            let csvContent = "\uFEFFลำดับ,เวลาที่ส่ง,ระดับชั้น,เลขที่,ชื่อ-นามสกุล,คะแนนรวม,ผลการประเมิน,เวลาที่ใช้ (วินาที)\n";
+            records.forEach((r, idx) => {
+                const status = r.score >= 80 ? 'ผ่านเกณฑ์' : 'ปรับปรุง';
+                csvContent += `"${idx + 1}","${r.submittedAt}","${r.room}","${r.no}","${r.fullname}","${r.score}","${status}","${r.timeSpent}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `ผลการประเมิน_การประมวลผลข้อมูล_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
